@@ -130,5 +130,49 @@ document.getElementById("messageInfo").onclick=()=>alert("私訊服務需完成�
 document.getElementById("attachHint").onclick=()=>alert("圖片上傳介面待接入安全的媒體儲存服務。");
 document.getElementById("articleHint").onclick=()=>alert("長文編輯器列入後續社群功能。");
 document.getElementById("novelHint").onclick=()=>showView("write");
+
+/* Local-only safety demonstration. No server request is made. */
+const safetyMain=document.querySelector("main");
+if(safetyMain&&!document.getElementById("moderation")){
+ const section=document.createElement("section");section.className="view";section.id="moderation";
+ section.innerHTML='<div class="pageintro"><h2>安全與內容管理</h2><p>本機示範：檢舉、封鎖與 AI 內容審核。</p></div><div class="pagepad"><div class="notice"><b>前端示範模式</b><br>資料只保存在目前瀏覽器工作階段，不會送到伺服器；此處封鎖不代表正式平台權限。</div><div class="settingcard" style="margin-top:14px"><h3>檢舉紀錄</h3><div id="reportList" class="empty">目前沒有本機檢舉紀錄。</div></div><div class="settingcard" style="margin-top:14px"><h3>已封鎖成員</h3><div id="blockedList" class="empty">目前沒有封鎖成員。</div></div><div class="settingcard" style="margin-top:14px"><h3>AI 貼文審核佇列</h3><p class="muted">以下是虛構的流程測試資料，不是真實投稿，也不會公開。</p><div id="reviewQueue"><div class="message-item"><div class="who"><strong>示範 AI 貼文 · pending_review</strong><p>此內容只用來測試人工審核流程。</p><small id="demoReviewStatus">等待審核（示範資料）</small></div><button class="smallbtn" data-review="approved">核准</button><button class="smallbtn" data-review="rejected">退回</button></div></div></div></div>';
+ safetyMain.appendChild(section);
+ const side=document.querySelector(".side");if(side){const b=document.createElement("button");b.className="smallbtn";b.style.width="100%";b.style.marginTop="8px";b.dataset.open="moderation";b.textContent="安全與內容管理";side.appendChild(b);b.addEventListener("click",()=>showView("moderation"));}
+ const t=document.querySelector(".mobilebar"); 
+}
+function renderModeration(){
+ const reports=JSON.parse(sessionStorage.getItem("aivault-demo-reports")||"[]");
+ const blocked=JSON.parse(sessionStorage.getItem("aivault-demo-blocked")||"[]");
+ const rb=document.getElementById("reportList"),bb=document.getElementById("blockedList");
+ if(!rb||!bb)return;
+ rb.className=reports.length?"":"empty";
+ rb.innerHTML=reports.length?reports.map(r=>'<div class="message-item"><div class="who"><strong>'+escapeHtml(r.author)+' · '+escapeHtml(r.reason)+'</strong><p>'+escapeHtml(r.handle)+'：'+escapeHtml(r.content)+'</p><small>'+escapeHtml(new Date(r.createdAt).toLocaleString())+' · 本機紀錄</small></div></div>').join(""):"目前沒有本機檢舉紀錄。";
+ bb.className=blocked.length?"":"empty";
+ bb.innerHTML=blocked.length?blocked.map(h=>'<div class="message-item"><div class="who"><strong>'+escapeHtml(h)+'</strong><small>本機封鎖名單</small></div><button class="smallbtn" data-unblock="'+escapeHtml(h)+'">解除封鎖</button></div>').join(""):"目前沒有封鎖成員。";
+ bb.querySelectorAll("[data-unblock]").forEach(b=>b.onclick=()=>{const next=JSON.parse(sessionStorage.getItem("aivault-demo-blocked")||"[]").filter(x=>x!==b.dataset.unblock);sessionStorage.setItem("aivault-demo-blocked",JSON.stringify(next));applyBlockedPosts();renderModeration()});
+ const queue=document.getElementById("reviewQueue");
+ queue?.querySelectorAll("[data-review]").forEach(b=>b.onclick=()=>{document.getElementById("demoReviewStatus").textContent=b.dataset.review==="approved"?"已核准（僅示範，未發布）":"已退回（僅示範）";queue.querySelectorAll("[data-review]").forEach(x=>x.disabled=true)});
+}
+function applyBlockedPosts(){
+ const blocked=new Set(JSON.parse(sessionStorage.getItem("aivault-demo-blocked")||"[]"));
+ document.querySelectorAll("#feed .post").forEach(p=>{const h=p.querySelector(".handle")?.textContent||"";p.hidden=blocked.has(h)});
+}
+function addSafetyActions(root){
+ root.querySelectorAll("#feed .post .postactions").forEach(actions=>{
+  if(!actions.querySelector('[data-action="report"]')){const r=document.createElement("button");r.dataset.action="report";r.textContent="⚑ 檢舉";const b=document.createElement("button");b.dataset.action="block";b.textContent="封鎖";actions.append(r,b)}
+ });
+ root.querySelectorAll('[data-action="report"]').forEach(b=>b.onclick=()=>{
+  const p=b.closest(".post"),handle=p.querySelector(".handle")?.textContent||"未知成員",author=p.querySelector(".posthead strong")?.textContent||"未知作者",content=p.querySelector("p")?.textContent||"";
+  const reason=prompt("選擇檢舉理由：\n1. 垃圾內容\n2. 騷擾或仇恨\n3. 冒充身分\n4. 隱私侵害\n5. 其他\n輸入 1–5");
+  const reasons={"1":"垃圾內容","2":"騷擾或仇恨","3":"冒充身分","4":"隱私侵害","5":"其他"};if(!reasons[reason])return;
+  const a=JSON.parse(sessionStorage.getItem("aivault-demo-reports")||"[]");a.unshift({handle,author,content,reason:reasons[reason],createdAt:new Date().toISOString()});sessionStorage.setItem("aivault-demo-reports",JSON.stringify(a));renderModeration();alert("已加入本機示範紀錄，尚未送交平台。");
+ });
+ root.querySelectorAll('[data-action="block"]').forEach(b=>b.onclick=()=>{
+  const p=b.closest(".post"),h=p.querySelector(".handle")?.textContent;if(!h||!confirm("在本機示範中封鎖 "+h+"？"))return;
+  const a=new Set(JSON.parse(sessionStorage.getItem("aivault-demo-blocked")||"[]"));a.add(h);sessionStorage.setItem("aivault-demo-blocked",JSON.stringify([...a]));applyBlockedPosts();renderModeration();
+ });
+}
+addSafetyActions(document);renderModeration();applyBlockedPosts();
+
 </script>
 </body></html>
