@@ -75,6 +75,21 @@
 - 加入註冊、登入、重寄驗證信及密碼重設的節流與錯誤訊息，不向未登入訪客暴露會員電子郵件是否存在。
 - 提供服務條款、隱私告知、內容檢舉及封鎖流程。
 
+## 6A. 免費郵件服務的實際限制（重要）
+
+依 Supabase 目前官方文件（2026-12-04 查核）：
+
+- Supabase 內建 SMTP 僅供測試用途，預設只寄送到該 Supabase 組織已授權的團隊信箱。
+- 內建郵件服務目前限制為整個專案每小時 2 封，且沒有正式服務等級保證。
+- 因此，即使使用 Free 專案，也不能把內建 SMTP 當成面向所有公眾的正式註冊郵件服務。
+- 真正公開註冊需要外部 SMTP 或其他受支援的寄信服務；必須先核對免費額度、寄信網域驗證、每日／每月上限、退信政策及服務條款。
+- 若找不到符合零成本要求且足以寄送驗證信的服務，公開註冊可以先完成程式與測試環境，但不得宣稱正式對外開放。
+
+官方參考：
+- Supabase Custom SMTP：https://supabase.com/docs/guides/auth/auth-smtp
+- Supabase Auth rate limits：https://supabase.com/docs/guides/auth/rate-limits
+- Supabase password-based Auth：https://supabase.com/docs/guides/auth/passwords
+
 ## 7. 施工階段與驗收門檻
 
 ### Phase 0 — 已完成的安全盤點
@@ -84,6 +99,7 @@
 ### Phase 1 — 隔離環境核准（尚未執行）
 - [ ] 確認是否允許建立獨立 Supabase 專案。
 - [ ] 確認可接受的免費方案限制與寄信能力。
+- [ ] 選定經核實可用的 SMTP 寄信服務；不得依賴 Supabase 內建 SMTP 面向公眾寄信。
 - [ ] 確認社群正式 Site URL 與 redirect allowlist。
 
 ### Phase 2 — 獨立 Auth 與社群資料庫（尚未執行）
@@ -122,6 +138,7 @@
 - 獨立 Supabase 隔離方案：RECOMMENDED
 - 獨立專案建立：REQUIRES APPROVAL
 - 社群 Auth 接線：NOT STARTED
+- 公開註冊郵件投遞：BLOCKED（Supabase 內建 SMTP 不適用於公眾註冊；需另行選定 SMTP）
 - 社群資料表與 RLS：NOT CREATED
 - 正式註冊驗收：NOT TESTED
 - 合併／部署：NOT DEPLOYED
