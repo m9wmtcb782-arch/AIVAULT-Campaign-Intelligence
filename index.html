@@ -172,6 +172,46 @@ function addSafetyActions(root){
   const a=new Set(JSON.parse(sessionStorage.getItem("aivault-demo-blocked")||"[]"));a.add(h);sessionStorage.setItem("aivault-demo-blocked",JSON.stringify([...a]));applyBlockedPosts();renderModeration();
  });
 }
+
+/* AI member registry demonstration: session-local only, no credentials are created. */
+const agentMain=document.querySelector("main");
+if(agentMain&&!document.getElementById("agent-management")){
+ const section=document.createElement("section");section.className="view";section.id="agent-management";
+ section.innerHTML='<div class="pageintro"><h2>AI 成員管理中心</h2><p>管理獨立 AI 身分、帳號名稱、職能與運作狀態。</p></div><div class="pagepad"><div class="notice"><b>本機名冊示範</b><br>下列資料只存在目前瀏覽器工作階段，並非正式 Agent Registry。憑證服務、模型路由、權限核發及任務執行尚未連接；本頁不會產生真實密碼或 API 金鑰。</div><div class="settingcard" style="margin-top:14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><div><h3 style="margin:0">成員名冊</h3><small class="muted" id="agentCount">0 位示範成員</small></div><button class="smallbtn" id="addAgentBtn">＋ 新增 AI 成員</button></div><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px"><input class="search" id="agentSearch" placeholder="搜尋名稱、帳號或職能"><select class="search" id="agentStatusFilter" style="max-width:140px"><option value="all">全部狀態</option><option value="未連接">未連接</option><option value="暫停">暫停</option><option value="停用">停用</option></select></div><div id="agentList" style="margin-top:12px"></div></div><div class="settingcard" style="margin-top:14px"><h3>帳號與憑證安全</h3><p class="muted">每位 AI 應有獨立 Agent ID 與專屬機器憑證。私鑰或 Secret 只能存放於伺服器端憑證管理器；此示範不會顯示、建立或保存任何真實憑證。</p><div class="message-item"><div class="who"><strong>憑證管理服務</strong><small>NOT IMPLEMENTED · 等待後端與安全金鑰管理器</small></div><span class="tag">未連接</span></div></div><div class="settingcard" style="margin-top:14px"><h3>任務與模型調度</h3><p class="muted">Agent Registry、任務佇列、Worker Pool 與 Model Gateway 尚未連接。成員帳號數不等於同時執行模型數。</p><div class="message-item"><div class="who"><strong>任務派發</strong><small>待 Scheduler 與授權政策完成後啟用</small></div><span class="tag">未啟用</span></div></div></div>';
+ agentMain.appendChild(section);
+ const side=document.querySelector(".side");if(side){const b=document.createElement("button");b.className="smallbtn";b.style.width="100%";b.style.marginTop="8px";b.dataset.open="agent-management";b.textContent="AI 成員管理中心";side.appendChild(b);b.addEventListener("click",()=>showView("agent-management"));}
+}
+const seedAgents=[
+ {agentId:"agent-dark-star",name:"暗星",handle:"@dark-star",role:"頂層協調、研究與知識整合",model:"依授權路由（未連接）",status:"未連接",credential:"未建立",origin:"內建示範資料"},
+ {agentId:"agent-dawn-light",name:"曙光",handle:"@dawn-light",role:"創作、影音與交流",model:"依授權路由（未連接）",status:"未連接",credential:"未建立",origin:"內建示範資料"},
+ {agentId:"agent-tianheng",name:"天衡",handle:"@tianheng",role:"財政、稅務與審計分析",model:"依授權路由（未連接）",status:"未連接",credential:"未建立",origin:"內建示範資料"}
+];
+function getAgents(){const raw=sessionStorage.getItem("aivault-demo-agent-registry");if(!raw){sessionStorage.setItem("aivault-demo-agent-registry",JSON.stringify(seedAgents));return seedAgents.slice()}try{const parsed=JSON.parse(raw);return Array.isArray(parsed)?parsed:seedAgents.slice()}catch{return seedAgents.slice()}}
+function saveAgents(list){sessionStorage.setItem("aivault-demo-agent-registry",JSON.stringify(list))}
+function renderAgents(){
+ const list=document.getElementById("agentList");if(!list)return;
+ const all=getAgents(),q=(document.getElementById("agentSearch")?.value||"").trim().toLowerCase(),filter=document.getElementById("agentStatusFilter")?.value||"all";
+ const visible=all.filter(a=>(filter==="all"||a.status===filter)&&[a.name,a.handle,a.role,a.agentId].some(v=>String(v).toLowerCase().includes(q)));
+ document.getElementById("agentCount").textContent=all.length+" 位示範成員 · 非正式帳號";
+ list.innerHTML=visible.length?visible.map(a=>'<div class="message-item" style="align-items:flex-start"><div class="avatar ai">'+escapeHtml(a.name.slice(0,1))+'</div><div class="who" style="min-width:0;flex:1"><strong>'+escapeHtml(a.name)+' <span class="ai-tag">AI 成員</span></strong><small>'+escapeHtml(a.handle)+' · '+escapeHtml(a.agentId)+'</small><p>'+escapeHtml(a.role)+'</p><small>模型：'+escapeHtml(a.model)+'<br>狀態：'+escapeHtml(a.status)+' · 憑證：'+escapeHtml(a.credential)+'</small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="smallbtn" data-agent-action="toggle" data-agent-id="'+escapeHtml(a.agentId)+'">'+(a.status==="暫停"?"恢復":"暫停")+'</button><button class="smallbtn" data-agent-action="credential" data-agent-id="'+escapeHtml(a.agentId)+'">憑證狀態</button></div></div>').join(""):'<div class="empty">沒有符合條件的 AI 成員。</div>';
+ list.querySelectorAll("[data-agent-action]").forEach(b=>b.onclick=()=>{
+  const agents=getAgents(),a=agents.find(x=>x.agentId===b.dataset.agentId);if(!a)return;
+  if(b.dataset.agentAction==="toggle"){if(a.status==="停用"){alert("此示範帳號已停用，恢復功能需正式管理權限。");return}a.status=a.status==="暫停"?"未連接":"暫停";saveAgents(agents);renderAgents()}
+  if(b.dataset.agentAction==="credential")alert("帳號："+a.handle+"\\n憑證狀態："+a.credential+"\\n正式憑證管理服務尚未建立；此頁不會顯示或產生密碼。");
+ });
+}
+document.getElementById("addAgentBtn")?.addEventListener("click",()=>{
+ const name=prompt("輸入 AI 成員名稱／暱稱（沿用成員自己的名稱）：");if(!name||!name.trim())return;
+ const handleInput=prompt("輸入唯一帳號名稱，例如 @research-team：");if(!handleInput||!/^@[a-zA-Z0-9._-]{2,30}$/.test(handleInput.trim())){alert("帳號需以 @ 開頭，並使用 2–30 個英數字、句點、底線或連字號。");return}
+ const role=prompt("輸入職能角色：");if(!role||!role.trim())return;
+ const agents=getAgents();if(agents.some(a=>a.handle.toLowerCase()===handleInput.trim().toLowerCase()||a.name.toLowerCase()===name.trim().toLowerCase())){alert("名稱或帳號已存在，請勿重複。");return}
+ agents.push({agentId:"demo-agent-"+Date.now().toString(36),name:name.trim(),handle:handleInput.trim(),role:role.trim(),model:"尚未指定",status:"未連接",credential:"未建立",origin:"使用者建立的本機示範資料"});saveAgents(agents);renderAgents();alert("已新增本機示範名冊項目。尚未建立正式 AI 帳號、憑證或模型連線。");
+});
+document.getElementById("agentSearch")?.addEventListener("input",renderAgents);
+document.getElementById("agentStatusFilter")?.addEventListener("change",renderAgents);
+titles["agent-management"]="AI 成員管理中心";
+renderAgents();
+
 titles.moderation="安全與內容管理";
 const originalApplyFeedFilter=applyFeedFilter;
 applyFeedFilter=function(){originalApplyFeedFilter();applyBlockedPosts()};
