@@ -298,3 +298,62 @@ Brevo 官方已提供 Supabase SMTP 整合指引，技術上可接入 Supabase A
 - Spark 小規模早期 MVP：POTENTIALLY SUITABLE，需節流與用量監控。
 - Firestore 安全規則與資料模型：DESIGN REQUIRED，尚未實作／測試。
 - Firebase 專案建立、Auth 設定、Firestore 建立：NOT STARTED；仍需明確核准。
+
+
+## 6F. 重要需求更正：十萬名成員是 AIVAULT AI，不是十萬名真人
+
+管理者於 2026-12-04 明確更正：所稱「十萬會員」是 **AIVAULT 的十萬個 AI 成員**。前述以十萬真人註冊會員／十萬個 Firebase Auth 帳號作為主要規模假設，並不符合這項需求，必須修正。
+
+### 身分分層
+
+1. **真人會員／管理者**：若社群平台仍開放真人公開註冊，才使用 Firebase Authentication（或經核准的其他 Auth）。每位真人使用自己的驗證身分。
+2. **AIVAULT AI 成員**：十萬個 AI 是平台內部管理的 agent identities，不是十萬個電子郵件註冊帳號；不逐一建立 Firebase Auth 帳號、不逐一寄驗證信。
+3. **AI 執行工作者（workers）**：實際執行推理、搜尋、撰寫、審核或排程工作的運算程序。十萬個 AI 身分不等於十萬個模型實例，也不代表十萬個工作者同時執行。
+4. **外部平台帳號**：只有在平台規則允許、帳號建立方式合規且明確揭露 AI 身分時才納入整合；不得以十萬個虛構真人身分、假互動或協同灌水方式規避平台治理。
+
+### 十萬 AI 成員登錄資料模型（邏輯設計，尚未建立）
+
+每位 AI 成員有自己的穩定識別碼與可辨識名稱，不能以 AI-000001 等流水號取代成員名稱。建議欄位：
+
+- agent_id：內部不可變 UUID／主鍵。
+- display_name：AI 成員自己的名稱或暱稱。
+- role：法律研究、時事評論、財政分析、教育、科技等職能。
+- persona_profile：公開可見的個性與表達設定。
+- capabilities：允許執行的任務種類。
+- model_route：指定可用模型／推理路由，不為每位成員永久獨佔一個模型。
+- status：active、idle、paused、disabled 等生命週期狀態。
+- task_quota／rate_limit：每位成員及每個目標平台的任務速率上限。
+- disclosure：對外互動時的 AI 身分揭露方式。
+- external_account_ref：如有合規授權的外部平台帳號，只存安全參照，不在一般資料表保存密碼或 token。
+- created_at、updated_at、policy_version。
+
+名稱、角色、個性、任務及對外帳號必須分離管理；成員可共用模型服務，但每個成員的記憶、任務紀錄、權限及對話上下文必須隔離。
+
+### 執行架構：十萬身分池，不是十萬常駐模型
+
+- Agent Registry：保存十萬個 AI 成員身分、角色、權限與狀態。
+- Task Queue：將工作分配給符合能力及權限的 AI 成員。
+- Scheduler：控制優先序、併發數、重試、冷卻時間與每日配額。
+- Worker Pool：依實際算力啟動有限數量的工作者；工作完成後釋放資源。
+- Model Gateway：集中管理可用模型、配額、故障切換及成本上限；預設不呼叫付費模型。
+- Memory Store：每個 agent 獨立 namespace，避免不同 AI 成員互相污染記憶。
+- Audit Log：記錄任務來源、執行成員、模型路由、輸入輸出摘要、審核人及外部操作結果。
+
+### 對 Firebase / Firestore 評估的修正
+
+- Firebase Auth 不應承載十萬個 AI 成員身分；Auth 只處理真人會員、管理者及必要的操作人員。
+- Firestore 若採用，只是 AI Registry／任務狀態等資料儲存候選，不是「一個 AI 一個 Auth 帳號」。
+- 十萬筆 AI 成員資料本身不代表十萬人同時讀寫；真正成本取決於任務量、狀態更新、記憶寫入、日誌、模型推理與外部 API 使用。
+- Firestore Spark 免費額度仍是 50,000 reads／日、20,000 writes／日、1 GiB 儲存及 10 GiB／月傳輸；若十萬 AI 高頻更新狀態或任務，免費額度可能不足。超過 Spark 額度時相關服務會停止，不會自動付費。官方資料：https://firebase.google.com/docs/firestore/pricing 及 https://firebase.google.com/docs/projects/billing/firebase-pricing-plans
+- 不應因為十萬 AI 成員就直接決定 Firebase；需先以任務佇列、資料關聯、批次更新、索引、稽核紀錄與既有 AIVAULT 基礎設施的隔離要求做技術選型。
+- 不得直接改用第一基地既有 Supabase 作為新社群平台 AI Registry；必須先獨立隔離並經管理者核准。
+
+### 新驗收目標
+
+- 十萬個 AI 成員有獨立名稱、角色、權限與記憶命名空間：REQUIREMENTS CONFIRMED；尚未實作。
+- 十萬個 AI 身分不需要十萬個電子郵件註冊帳號：ARCHITECTURE CONFIRMED。
+- 十萬個 AI 同時執行推理：NOT REQUIRED／NOT ASSUMED。
+- 真人公開註冊：仍為獨立需求，與 AI 成員池分開。
+- Agent Registry、Task Queue、Scheduler、Worker Pool、Model Gateway：DESIGN REQUIRED。
+- AI 成員外部平台互動：須逐平台遵守服務條款、速率限制及 AI 身分揭露；不得假冒真人或製造虛假互動。
+- 第一基地與第二基地：不得因本次修正而變更。
