@@ -142,3 +142,30 @@
 - 社群資料表與 RLS：NOT CREATED
 - 正式註冊驗收：NOT TESTED
 - 合併／部署：NOT DEPLOYED
+
+
+## 6B. SMTP 免費方案候選（2026-12-04 查核）
+
+以下僅為供管理者選擇的候選方案，**尚未建立帳號、驗證網域或實際寄信測試**：
+
+| 服務 | 官方列出的免費額度 | 本案評估 |
+|---|---:|---|
+| Brevo | 每日 300 封；Free 方案包含 transactional email，無月費、無期限 | 優先候選。免費信件帶 Brevo 品牌標示；仍須確認帳號寄信核准、SMTP 憑證及網域驗證。 |
+| Resend | 每月 3,000 封、每日 100 封；Free 可驗證最多 3 個網域 | 第二候選。開發者整合簡潔，但每日上限低於 Brevo；仍須完成寄件網域 DNS 驗證。 |
+| MailerSend | 每月 500 封、每日 100 封（核准後） | 備選。免費方案需核准，額度較低；不作首選。 |
+
+官方資料：
+- Brevo 免費方案限制：https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan
+- Brevo 方案內容：https://help.brevo.com/hc/en-us/articles/208589409-About-Brevo-s-pricing-plans
+- Resend 價格及額度：https://resend.com/pricing
+- Resend 免費網域額度：https://resend.com/changelog/three-domains-on-the-free-tier
+- MailerSend 免費方案限制：https://www.mailersend.com/help/plans-features-and-limits
+- Supabase SMTP 設定與支援服務：https://supabase.com/docs/guides/auth/auth-smtp
+
+**建議順序：先評估 Brevo，再評估 Resend。** 目前尚不能標記 SMTP 已可用；必須在管理者自行建立並核准服務帳號、完成網域 DNS 驗證後，取得 SMTP 連線資訊，才可進入獨立 Supabase 設定。任何要求綁卡、付費升級或超額計費的步驟都必須停止並先取得明確同意。
+
+### SMTP 候選查核狀態
+- Brevo 免費額度及 transactional email：CONFIRMED（依官方方案文件）；帳號核准與實際投遞：NOT VERIFIED。
+- Resend 免費額度及網域數：CONFIRMED（依官方價格／公告）；實際 SMTP 投遞：NOT VERIFIED。
+- MailerSend 免費額度：CONFIRMED（依官方限制文件）；帳號核准與實際投遞：NOT VERIFIED。
+- 本案尚未選定供應商：REQUIRES APPROVAL。
