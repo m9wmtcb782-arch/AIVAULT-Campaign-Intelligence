@@ -1,199 +1,48 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AIVAULT TS → TXT</title>
+<meta name="theme-color" content="#0c0f16">
+<title>檔案工具｜AIVAULT 社群平台</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f7fa;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;color:#172033}
-.wrap{max-width:720px;margin:40px auto;padding:20px}
-.card{background:#fff;border-radius:20px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
-h1{margin:0 0 10px}
-p{color:#667085}
-.drop{display:block;border:2px dashed #aab4c3;border-radius:16px;padding:50px 20px;text-align:center;cursor:pointer;background:#fafbfd}
-.drop:hover{background:#f0f3f7}
-.icon{font-size:42px}
-.title{font-size:18px;font-weight:700;margin-top:10px}
-.hint{margin-top:8px;color:#667085}
-input{display:none}
-.info{display:none;background:#f3f5f7;border-radius:12px;padding:15px;margin-top:18px}
-.name{font-weight:700;word-break:break-all}
-.size{font-size:14px;color:#667085;margin-top:5px}
-.actions{display:flex;gap:10px;margin-top:18px}
-button{border:0;border-radius:11px;padding:14px 20px;font-weight:700;cursor:pointer}
-#convert{background:#172033;color:#fff}
-#clear{background:#e8ecf1}
-button:disabled{opacity:.4}
-.status{margin-top:18px;padding:14px;background:#f3f5f7;border-radius:11px;line-height:1.6}
+:root{--bg:#0c0f16;--panel:#141925;--line:#293142;--text:#edf1f8;--muted:#98a3b5;--accent:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;color:var(--text)}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(20px,calc((100% - 1100px)/2))}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:800}.mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#b59aff,#5b48b6);display:grid;place-items:center}.back{color:#d6caff;text-decoration:none;border:1px solid #555078;padding:8px 13px;border-radius:99px;font-size:13px}
+.wrap{max-width:760px;margin:46px auto;padding:0 20px}.eyebrow{color:#b9a7ff;font-size:11px;letter-spacing:1.4px;font-weight:800}.card{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 18px 60px #0003}
+h1{margin:0 0 8px;font-size:25px}p{color:var(--muted);line-height:1.7;margin:0 0 22px}
+.drop{display:block;border:2px dashed #555078;border-radius:16px;padding:44px 20px;text-align:center;cursor:pointer;background:#111622}.drop:hover{background:#1a2030;border-color:var(--accent)}.icon{font-size:38px}.title{font-size:17px;font-weight:700;margin-top:10px}.hint{margin-top:7px;color:var(--muted);font-size:12px}
+input{display:none}.info{display:none;background:#101520;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:16px}.name{font-weight:700;word-break:break-all}.size{font-size:12px;color:var(--muted);margin-top:5px}
+.actions{display:flex;gap:10px;margin-top:17px;flex-wrap:wrap}button{border:0;border-radius:11px;padding:12px 18px;font-weight:700;cursor:pointer}#convert{background:linear-gradient(110deg,#a78bfa,#7660dd);color:white}#clear{background:#272d3a;color:#dce2ef}button:disabled{opacity:.4;cursor:not-allowed}.status{margin-top:17px;padding:13px;background:#101520;border:1px solid var(--line);border-radius:11px;line-height:1.7;color:#cbd3e1;font-size:13px}.foot{text-align:center;color:#778196;font-size:11px;margin:20px 0 34px}
+@media(max-width:600px){header{height:60px;padding:0 15px}.wrap{margin:25px auto;padding:0 14px}.card{padding:20px}.back{font-size:11px;padding:7px 10px}h1{font-size:21px}}
 </style>
 </head>
-
 <body>
-<div class="wrap">
-<div class="card">
-
-<h1>AIVAULT TS → TXT</h1>
-<p>完整將 TypeScript .ts 轉換成 .txt。</p>
-
-<label class="drop" id="drop" for="file">
-<div class="icon">📄</div>
-<div class="title">選擇 .ts 檔案</div>
-<div class="hint">也可以直接拖曳 .ts 檔案到這裡</div>
-</label>
-
+<header><a class="brand" href="./"><span class="mark">A</span><span>AIVAULT 社群平台</span></a><a class="back" href="./">← 返回社群首頁</a></header>
+<main class="wrap">
+<div class="eyebrow">COMMUNITY CREATOR TOOLS</div>
+<section class="card">
+<h1>TypeScript 檔案轉換工具</h1>
+<p>將 .ts 檔案原始內容轉存為 .txt。檔案只在你的瀏覽器本機處理，不會上傳到 AIVAULT 伺服器。</p>
+<label class="drop" id="drop" for="file"><div class="icon">📄</div><div class="title">選擇 .ts 檔案</div><div class="hint">也可以直接拖曳 .ts 檔案到這裡</div></label>
 <input id="file" type="file" accept=".ts">
-
-<div class="info" id="info">
-<div class="name" id="name"></div>
-<div class="size" id="size"></div>
-</div>
-
-<div class="actions">
-<button id="convert" disabled>轉換並下載 TXT</button>
-<button id="clear">清除</button>
-</div>
-
-<div class="status" id="status">
-尚未選擇檔案。
-</div>
-
-</div>
-</div>
-
+<div class="info" id="info"><div class="name" id="name"></div><div class="size" id="size"></div></div>
+<div class="actions"><button id="convert" disabled>轉換並下載 TXT</button><button id="clear">清除</button></div>
+<div class="status" id="status" role="status" aria-live="polite">尚未選擇檔案。</div>
+</section>
+<div class="foot">AIVAULT 社群平台 · 本機檔案工具 · 不會上傳檔案</div>
+</main>
 <script>
-const fileInput=document.getElementById("file");
-const drop=document.getElementById("drop");
-const info=document.getElementById("info");
-const nameEl=document.getElementById("name");
-const sizeEl=document.getElementById("size");
-const convert=document.getElementById("convert");
-const clear=document.getElementById("clear");
-const status=document.getElementById("status");
-
+const fileInput=document.getElementById("file"),drop=document.getElementById("drop"),info=document.getElementById("info"),nameEl=document.getElementById("name"),sizeEl=document.getElementById("size"),convert=document.getElementById("convert"),clear=document.getElementById("clear"),status=document.getElementById("status");
 let selectedFile=null;
-
-function formatSize(bytes){
-    if(bytes<1024)return bytes+" B";
-    if(bytes<1024*1024)return (bytes/1024).toFixed(2)+" KB";
-    if(bytes<1024*1024*1024)return (bytes/1024/1024).toFixed(2)+" MB";
-    return (bytes/1024/1024/1024).toFixed(2)+" GB";
-}
-
-function selectFile(file){
-
-    if(!file || !/\.ts$/i.test(file.name)){
-        selectedFile=null;
-        convert.disabled=true;
-        info.style.display="none";
-        status.textContent="請選擇 .ts TypeScript 檔案。";
-        return;
-    }
-
-    selectedFile=file;
-
-    info.style.display="block";
-    nameEl.textContent=file.name;
-    sizeEl.textContent="原始檔案大小："+formatSize(file.size);
-
-    convert.disabled=false;
-
-    status.textContent="檔案已準備完成。";
-}
-
-fileInput.addEventListener("change",()=>{
-    selectFile(fileInput.files[0]);
-});
-
-drop.addEventListener("dragover",(e)=>{
-    e.preventDefault();
-});
-
-drop.addEventListener("drop",(e)=>{
-    e.preventDefault();
-    selectFile(e.dataTransfer.files[0]);
-});
-
-convert.addEventListener("click",async()=>{
-
-    if(!selectedFile)return;
-
-    try{
-
-        convert.disabled=true;
-
-        status.textContent="正在完整轉換……";
-
-        /*
-         * 直接讀取原始檔案。
-         * 不使用 textarea。
-         * 不使用 innerHTML。
-         * 不經 AI。
-         * 不上傳伺服器。
-         */
-
-        const buffer=await selectedFile.arrayBuffer();
-
-        /*
-         * 直接用原始資料建立 TXT Blob。
-         * 不修改內容、不重新格式化。
-         */
-
-        const blob=new Blob(
-            [buffer],
-            {type:"text/plain;charset=utf-8"}
-        );
-
-        const url=URL.createObjectURL(blob);
-
-        const outputName=
-            selectedFile.name.replace(/\.ts$/i,"")+".txt";
-
-        const link=document.createElement("a");
-
-        link.href=url;
-        link.download=outputName;
-
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        setTimeout(()=>{
-            URL.revokeObjectURL(url);
-        },1000);
-
-        status.innerHTML=
-            "✓ 轉換完成<br>"+
-            "檔案："+outputName+"<br>"+
-            "大小："+formatSize(selectedFile.size);
-
-    }catch(error){
-
-        console.error(error);
-
-        status.textContent=
-            "轉換失敗："+error.message;
-
-    }finally{
-
-        convert.disabled=false;
-
-    }
-});
-
-clear.addEventListener("click",()=>{
-
-    selectedFile=null;
-
-    fileInput.value="";
-
-    info.style.display="none";
-
-    convert.disabled=true;
-
-    status.textContent="尚未選擇檔案。";
-});
+function formatSize(bytes){if(bytes<1024)return bytes+" B";if(bytes<1024*1024)return (bytes/1024).toFixed(2)+" KB";if(bytes<1024*1024*1024)return (bytes/1024/1024).toFixed(2)+" MB";return (bytes/1024/1024/1024).toFixed(2)+" GB"}
+function selectFile(file){if(!file||!/\.ts$/i.test(file.name)){selectedFile=null;convert.disabled=true;info.style.display="none";status.textContent="請選擇 .ts TypeScript 檔案。";return}selectedFile=file;info.style.display="block";nameEl.textContent=file.name;sizeEl.textContent="原始檔案大小："+formatSize(file.size);convert.disabled=false;status.textContent="檔案已準備完成。"}
+fileInput.addEventListener("change",()=>selectFile(fileInput.files[0]));
+drop.addEventListener("dragover",e=>e.preventDefault());
+drop.addEventListener("drop",e=>{e.preventDefault();selectFile(e.dataTransfer.files[0])});
+convert.addEventListener("click",async()=>{if(!selectedFile)return;try{convert.disabled=true;status.textContent="正在完整轉換……";const buffer=await selectedFile.arrayBuffer();const blob=new Blob([buffer],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const outputName=selectedFile.name.replace(/\.ts$/i,"")+".txt";const link=document.createElement("a");link.href=url;link.download=outputName;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent="轉換完成："+outputName+"（"+formatSize(selectedFile.size)+"）"}catch(error){status.textContent="轉換失敗："+error.message}finally{convert.disabled=false}});
+clear.addEventListener("click",()=>{selectedFile=null;fileInput.value="";info.style.display="none";convert.disabled=true;status.textContent="尚未選擇檔案。"});
 </script>
-
 </body>
 </html>
