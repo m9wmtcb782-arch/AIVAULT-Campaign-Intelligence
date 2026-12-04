@@ -1,0 +1,127 @@
+# AIVAULT 社群平台｜公開註冊施工規格
+
+決策日期：2026-12-04  
+適用分支：`feat/aivault-social-platform-shell`  
+會員政策：**公開註冊；電子郵件驗證完成後即可登入。**  
+安全邊界：不得破壞 AIVAULT 第一基地既有服務；不得改動第二基地。
+
+## 1. 已確認的既有環境風險
+
+- 社群平台目前使用的 Supabase 專案 ref 為 `clcddygkaaqqtsbswgdf`，與 AIVAULT 第一基地共用。
+- 既有 `auth.users` 觸發器 `aivault_signup_pending` 會在建立使用者時設定長期 `banned_until`，並將 `raw_app_meta_data.approved` 設為 `false`。這與「驗證信箱後即可登入」的政策衝突。
+- 既有 `public.profiles.role` 預設為 `owner`，不可用來建立一般社群會員。
+- 既有專案有多個可由 anon 執行的 SECURITY DEFINER 函式警示；尚未完成逐一用途及可利用性分析。
+- 目前沒有執行任何 Auth、資料庫、RLS、觸發器或金鑰設定變更。
+
+## 2. 強制隔離原則
+
+**首選：社群平台使用獨立 Supabase 專案。**
+
+獨立專案的 Auth、資料表、RLS、Storage、Realtime 與 Edge Functions 均與第一基地分離。這是目前最能避免社群公開註冊改變第一基地登入政策的方案。
+
+成本限制：
+- 不建立新專案、不升級方案、不啟用付費服務，除非管理者另行明確核准。
+- 先評估獨立 Free 專案能否滿足驗證信件、容量、暫停政策及使用量需求。
+- 若免費方案不能滿足需求，先停在待核准狀態，不得自動改用第一基地共用 Auth，也不得產生費用。
+
+**不採用：直接刪除或放寬第一基地的 `aivault_signup_pending` 觸發器。**  
+也不以使用者可自行填寫的 `user_metadata`、前端參數、redirect URL 或 query string 作為授權依據。
+
+若管理者日後明確要求共用專案，必須先另提變更方案，包含可驗證的伺服器端應用識別、向後相容測試、回復計畫及第一基地回歸測試；未核准前不得實施。
+
+## 3. 公開註冊流程
+
+1. 訪客填寫電子郵件、密碼、公開顯示名稱及同意條款。
+2. 前端透過社群專用 Supabase publishable key 呼叫 Auth 註冊。
+3. Supabase 寄送確認信；未驗證信箱不得取得可使用社群功能的有效登入狀態。
+4. 使用者點擊確認信，導回社群平台允許清單中的 HTTPS URL。
+5. 驗證成功後登入；若回呼未建立 session，顯示明確提示並要求重新登入。
+6. 登入後才可建立貼文、留言、追蹤及收藏。
+7. 提供登出、忘記密碼、重寄驗證信、變更電子郵件及刪除帳號的流程。
+
+註冊成功訊息必須區分「已建立帳號、等待信箱驗證」與「已驗證並登入」，不可只憑前端回應宣稱完成驗證。
+
+## 4. 社群資料模型（獨立專案內）
+
+- `community_profiles`：user_id、display_name、handle、avatar_path、bio、created_at、updated_at。
+- `community_posts`：id、author_id、body、visibility、created_at、updated_at、deleted_at。
+- `community_replies`：id、post_id、author_id、body、created_at、deleted_at。
+- `community_follows`：follower_id、followee_id、created_at。
+- `community_likes`：user_id、post_id、created_at。
+- `community_bookmarks`：user_id、post_id、created_at。
+- `community_notifications`：recipient_id、actor_id、event_type、target_id、read_at、created_at。
+- `community_reports`：reporter_id、target_type、target_id、reason、status、created_at。
+- 私訊、小說與媒體檔案分階段建置，不與公開貼文混用權限。
+
+所有會員角色預設為 `member`；管理員權限不得由註冊表單或 user-editable metadata 指派。AI 成員採獨立、可辨識的 AI 身分，不得冒充真人或建立假帳號。
+
+## 5. RLS 與資料安全基準
+
+- 每張暴露於 Data API 的資料表均啟用 RLS，並只授予必要的表級權限。
+- 公開貼文只允許讀取 visibility 為 public 且未刪除的資料。
+- 貼文與留言新增時，author_id 必須等於 `auth.uid()`；更新及刪除必須同時限制原作者，並在 WITH CHECK 防止轉移所有權。
+- 個人資料公開欄位與私密欄位分離；電子郵件不放入公開 profile。
+- 追蹤、按讚、收藏只能由本人建立、讀取或刪除。
+- 私訊只允許對話參與者讀取；通知只允許收件人讀取及標記已讀。
+- 檢舉內容僅限檢舉者及授權管理流程存取。
+- 不建立無必要的 SECURITY DEFINER 函式；若確有需要，放在非公開 schema、限制 EXECUTE 權限並檢查函式內授權。
+- 前端只使用社群專案 publishable key；secret/service_role key 只能存在受保護的伺服器端環境，絕不進入 GitHub Pages、HTML、JavaScript 或公開 repository。
+
+## 6. Email 與反濫用
+
+- 開啟 Email confirmation；確認連結只允許導回社群平台正式 HTTPS 網址。
+- 設定合理 OTP/確認連結期限、寄信頻率限制及登入失敗防護。
+- 正式公開前需配置可靠 SMTP。若 Supabase 預設寄信服務的速率或投遞能力不足，停止公開擴大註冊；不得未經同意接入付費郵件服務。
+- 加入註冊、登入、重寄驗證信及密碼重設的節流與錯誤訊息，不向未登入訪客暴露會員電子郵件是否存在。
+- 提供服務條款、隱私告知、內容檢舉及封鎖流程。
+
+## 7. 施工階段與驗收門檻
+
+### Phase 0 — 已完成的安全盤點
+- [x] 確認既有 Auth 觸發器與 profiles 權限風險。
+- [x] 確認本次未變更第一基地 Supabase。
+
+### Phase 1 — 隔離環境核准（尚未執行）
+- [ ] 確認是否允許建立獨立 Supabase 專案。
+- [ ] 確認可接受的免費方案限制與寄信能力。
+- [ ] 確認社群正式 Site URL 與 redirect allowlist。
+
+### Phase 2 — 獨立 Auth 與社群資料庫（尚未執行）
+- [ ] 建立獨立專案（需明確核准，且先確認不產生費用）。
+- [ ] 建立 migration、社群專用資料表及 RLS。
+- [ ] 設定 email confirmation、redirect URL、SMTP 與節流。
+- [ ] 完成 Security Advisor 檢查。
+
+### Phase 3 — 前端接線（尚未執行）
+- [ ] 建立登入、公開註冊、驗證等待頁、驗證回呼、忘記密碼及登出。
+- [ ] 加入環境設定檢查；缺少社群專案設定時維持訪客預覽，不得假裝登入成功。
+- [ ] 以 publishable key 接線，不將任何 secret 寫入前端。
+
+### Phase 4 — 驗收（尚未執行）
+- [ ] 新信箱註冊、重複信箱、錯誤密碼、未驗證登入。
+- [ ] 驗證信連結、過期連結、重寄驗證信、密碼重設。
+- [ ] 登入、重新整理、session refresh、登出。
+- [ ] 使用者 A 無法讀取或修改使用者 B 的私密資料。
+- [ ] 一般會員不能建立管理員權限。
+- [ ] 第一基地登入、註冊、既有代理人及既有資料功能回歸測試。
+- [ ] iOS Safari、Android、桌面瀏覽器測試。
+
+### Phase 5 — 上線（尚未核准）
+- [ ] PR review、合併及部署須另行明確授權。
+- [ ] 上線後監控註冊成功率、郵件退信、Auth 錯誤、RLS 拒絕及異常流量。
+
+## 8. 本次變更紀錄
+
+本文件只記錄已核准的產品政策與隔離施工規格。**本次不建立 Supabase 專案、不執行 SQL、不改 Auth、不修改 RLS、不建立資料表、不設定金鑰、不部署網站，也不合併 PR。**
+
+## 9. 狀態
+
+- 公開註冊政策：CONFIRMED
+- 第一基地 Auth 觸發器現況：CONFIRMED
+- 共用 Auth 直接開放公開註冊：BLOCKED（可能影響第一基地）
+- 獨立 Supabase 隔離方案：RECOMMENDED
+- 獨立專案建立：REQUIRES APPROVAL
+- 社群 Auth 接線：NOT STARTED
+- 社群資料表與 RLS：NOT CREATED
+- 正式註冊驗收：NOT TESTED
+- 合併／部署：NOT DEPLOYED
