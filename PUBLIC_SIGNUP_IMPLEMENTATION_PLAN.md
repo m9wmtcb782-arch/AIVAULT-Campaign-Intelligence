@@ -200,3 +200,38 @@ Brevo 官方已提供 Supabase SMTP 整合指引，技術上可接入 Supabase A
 - 網域是否可零成本取得：NOT VERIFIED；不得假設可免費取得。
 - SMTP 帳號、網域驗證、實際投遞：NOT STARTED。
 - 零成本正式公開註冊：BLOCKED，直到確認已有可用寄件網域及免費寄信條件。
+
+
+## 6D. 無自有網域時的替代架構：Firebase Authentication（2026-12-04 官方文件查核）
+
+管理者確認目前沒有可管理 DNS 的自有網域，因此 Brevo／Resend 等自訂 SMTP 路線暫停，不得要求先購買網域。
+
+目前找到可行的替代候選：**Firebase Authentication + Google 預設驗證郵件寄送**。
+
+官方文件確認：
+- Firebase Authentication 可使用 Google 預設寄件及預設 action handler；預設連結網域可為 `<PROJECT_ID>.firebaseapp.com`，不要求先設定自有寄件網域。
+- Firebase Spark（No-cost）方案不需要先提供付款資訊即可使用多數 Firebase 服務；Authentication（大多數登入方式）列為 no-cost。
+- Firebase Auth Spark 方案目前地址驗證信額度為每日 1,000 封；密碼重設信每日 150 封。此為官方文件所列上限，不代表保證送達或無反濫用限制。
+- 驗證完成後可使用 Firebase SDK 檢查 `emailVerified`，並以 Firebase Auth 使用者身分作為會員識別。
+- 若要導回 GitHub Pages，需在 Firebase Auth Authorized domains 加入社群網站網域，並設定安全的 continue URL；不得信任任意使用者提供的 redirect URL。
+
+官方依據：
+- Firebase Auth limits：https://firebase.google.com/docs/auth/limits
+- Firebase Spark plan：https://firebase.google.com/docs/projects/billing/firebase-pricing-plans
+- Firebase email action links / 預設 Firebase Hosting domain：https://firebase.google.com/docs/auth/web/passing-state-in-email-actions
+- Firebase email verification handler：https://firebase.google.com/docs/auth/custom-email-handler
+
+### 架構影響與注意事項
+1. 若採 Firebase Auth，不能直接把 Firebase UID 當成 Supabase Auth UID；兩者不是同一個身分系統。
+2. 若仍使用 Supabase 作為社群資料庫，必須另外設計並驗證 Firebase JWT 到 Supabase RLS 的安全整合，確認當前 Supabase 方案支援條件及設定方式。不得把 Firebase ID token 直接當成 Supabase session，也不得以 anon key 代替會員授權。
+3. 若要完全避免跨供應商身分整合，需評估 Firebase Auth + Firestore 的完整替代架構，並重新設計及測試貼文、留言、追蹤、通知、私訊等資料存取規則。Firestore 免費額度及讀寫限制必須另行核對，不能假設足以支援十萬會員或高流量。
+4. 此替代方案仍需建立獨立 Firebase 專案；本次未建立專案、未設定 Auth、未啟用 Firestore、未修改 GitHub Pages。
+5. Firebase Auth 免費方案與郵件額度可作為零自有網域的候選，但正式上線前仍須實際測試寄送、垃圾郵件攔截、驗證回呼、帳號濫用防護及服務條款。
+
+### 無自有網域時的決策
+- Brevo 自訂 SMTP 路線：BLOCKED（目前沒有可管理 DNS 的寄件網域）。
+- Firebase Authentication 預設驗證信：候選可行，官方免費額度已查核；實際投遞 NOT TESTED。
+- 直接共用第一基地 Supabase Auth：BLOCKED（現有 signup trigger 與第一基地政策衝突）。
+- 建立獨立 Firebase 專案：REQUIRES APPROVAL；不得因「繼續」而視為已授權建立。
+- Firebase Auth + Supabase DB：REQUIRES ARCHITECTURE REVIEW。
+- Firebase Auth + Firestore：REQUIRES ARCHITECTURE REVIEW。
