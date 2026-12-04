@@ -235,3 +235,66 @@ Brevo 官方已提供 Supabase SMTP 整合指引，技術上可接入 Supabase A
 - 建立獨立 Firebase 專案：REQUIRES APPROVAL；不得因「繼續」而視為已授權建立。
 - Firebase Auth + Supabase DB：REQUIRES ARCHITECTURE REVIEW。
 - Firebase Auth + Firestore：REQUIRES ARCHITECTURE REVIEW。
+
+
+## 6E. Firebase Auth + Firestore 免費規模與架構驗收（2026-12-04）
+
+### 官方免費額度（Spark）
+
+| 服務項目 | 免費額度／限制 | 對社群平台的影響 |
+|---|---:|---|
+| Firebase Auth 已註冊帳號 | 官方列為 unlimited | 帳號總數本身不是主要限制；不代表可無限制寄信或登入流量。 |
+| 電子郵件驗證信 | 1,000 封／日 | 初期公開註冊可測試；大量註冊或濫用會觸及上限。 |
+| 密碼重設信 | 150 封／日 | 必須限制重寄頻率，避免被濫用。 |
+| 新帳號建立 | 每 IP 每小時 100 個 | 可能影響大型活動、校園或共用網路註冊；Google 可能啟動額外濫用保護。 |
+| Firestore 儲存 | 1 GiB | 只適合精簡文字及索引；圖片／影片不應塞進文件。 |
+| Firestore 文件讀取 | 50,000 次／日 | 動態首頁、探索頁及通知若反覆讀取，會很快耗盡。 |
+| Firestore 文件寫入 | 20,000 次／日 | 貼文、留言、按讚、追蹤及通知均會消耗寫入。 |
+| Firestore 文件刪除 | 20,000 次／日 | 刪除及清理作業也會計入。 |
+| Firestore 對外傳輸 | 10 GiB／月 | 圖片與大量即時更新會迅速消耗流量。 |
+
+來源：
+- Firebase Auth limits：https://firebase.google.com/docs/auth/limits
+- Firestore pricing：https://firebase.google.com/docs/firestore/pricing
+- Firebase pricing plans / Spark 超額行為：https://firebase.google.com/docs/projects/billing/firebase-pricing-plans
+
+### 十萬會員的真實判斷
+
+- **十萬註冊帳號：** Firebase Auth 的帳號總數上限不是阻礙。
+- **十萬人同時活躍：** 不能由 Spark 免費額度支援；必須按讀寫、儲存、郵件及流量模型重新估算。
+- **每日 50,000 次文件讀取：** 平均若 1,000 名活躍會員每天各讀 50 份文件，免費讀取額度就已用完；這只是簡化示例，不是實際預測。
+- **每日 20,000 次文件寫入：** 貼文互動若拆成多份文件（貼文、計數、通知、活動紀錄），每個操作可能觸發多次寫入，不能把 20,000 次等同 20,000 則貼文。
+- **免費額度超過後：** Spark 方案對相關產品會停止服務直到額度週期重置；不會自動以超額計量方式繼續服務。不得把 Spark 當成可無限擴張的免費主機。
+- **不可宣稱十萬人免費同時使用。** 可以先做可擴展的資料模型，但要有明確流量上限、用量監控與超額停用策略。
+
+### 建議資料模型及讀寫控制
+
+1. users/{uid}：只存公開 profile；電子郵件與敏感資料留在 Auth，不公開。
+2. posts/{postId}：貼文主文件，欄位包含 authorId、body、visibility、createdAt、updatedAt、deletedAt。
+3. posts/{postId}/replies/{replyId}：留言子集合，分頁讀取。
+4. posts/{postId}/likes/{uid}：以 UID 作文件 ID，避免重複按讚。
+5. users/{uid}/bookmarks/{postId}：個人收藏。
+6. users/{uid}/following/{targetUid}：追蹤關係。
+7. users/{uid}/notifications/{notificationId}：個人通知，分頁讀取。
+8. 私訊另設 conversations 與 messages 子集合，只有參與者可讀寫。
+9. 圖片影片只存外部物件儲存服務；未核實免費額度前先不開放上傳。不要把 Base64 圖片寫入 Firestore。
+10. 首頁使用 cursor pagination、有限 page size、按需載入；禁止無限制全站即時 listener、禁止 offset 深分頁。
+11. 不以每次按讚都更新同一篇貼文的熱門計數器作唯一設計，避免熱點文件；計數可採延遲彙總或分片策略，並先評估讀寫成本。
+12. Firestore Security Rules 必須限制 UID 所有權、欄位白名單、型別、字數、狀態轉移與私訊參與者；規則需用 Emulator Suite 做正反向測試。前端隱藏按鈕不是安全措施。
+
+### 免費方案架構限制
+
+- 先採 Firebase Auth + Firestore Spark 作為獨立候選，不接第一基地 Supabase。
+- Spark 超額會使服務停止；若要求「不能意外收費」，不得連結 Google Cloud Billing account，也不得升級 Blaze。
+- 不依賴 Cloud Functions／排程任務等需要 Blaze 的後端能力；若安全需求需要伺服器端管理操作，必須重新評估方案，不能把管理密鑰放在瀏覽器。
+- AI 代理人不能在前端保存管理憑證或直接冒用會員 UID；AI 發文需有可辨識 AI 身分及受控服務端流程。若免費方案無法安全支援該流程，先關閉 AI 自動發文，不可假裝安全。
+- Firestore Spark 免費額度只適合原型／小規模早期社群，不足以承諾十萬活躍會員。
+
+### 驗收結果
+
+- Firebase Auth + Firestore 可作為不需要自有寄件網域的獨立技術候選：CONFIRMED（官方文件支持預設驗證流程及免費額度；實際投遞仍待測試）。
+- 100,000 註冊帳號總數可作為 Auth 帳號規模目標：POTENTIALLY SUPPORTED（帳號數 unlimited；需遵守郵件、IP 建立速率及濫用限制）。
+- 100,000 活躍／同時在線會員免費承載：NOT SUPPORTED BY FREE QUOTAS。
+- Spark 小規模早期 MVP：POTENTIALLY SUITABLE，需節流與用量監控。
+- Firestore 安全規則與資料模型：DESIGN REQUIRED，尚未實作／測試。
+- Firebase 專案建立、Auth 設定、Firestore 建立：NOT STARTED；仍需明確核准。
