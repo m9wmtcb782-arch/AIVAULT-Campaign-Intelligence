@@ -169,3 +169,34 @@
 - Resend 免費額度及網域數：CONFIRMED（依官方價格／公告）；實際 SMTP 投遞：NOT VERIFIED。
 - MailerSend 免費額度：CONFIRMED（依官方限制文件）；帳號核准與實際投遞：NOT VERIFIED。
 - 本案尚未選定供應商：REQUIRES APPROVAL。
+
+
+## 6C. Brevo 接入條件與零成本阻擋點（2026-12-04 官方文件查核）
+
+Brevo 官方已提供 Supabase SMTP 整合指引，技術上可接入 Supabase Auth。必要步驟如下：
+
+1. 必須有可管理 DNS 的自有寄件網域，或自有網域的子網域。
+2. 在 Brevo 加入寄件網域，依該帳號產生的 DNS 指示設定 SPF／DKIM；並檢查 DMARC，不可未經確認覆蓋既有 DMARC 設定。
+3. 建立寄件者地址，且必須與已驗證網域相符。
+4. 在 Brevo 建立 SMTP key（不是 API key）；憑證只交由 Supabase 的安全設定欄位保存。
+5. 在社群專用 Supabase 專案設定 custom SMTP：host 為 `smtp-relay.brevo.com`，使用 Brevo 帳號顯示的 SMTP login、SMTP key，以及官方支援的連接埠／加密方式。
+6. 設定完成後，先用自有測試信箱執行註冊、驗證信、密碼重設測試；檢查 Brevo transactional email logs、收件匣／垃圾郵件匣、連結回呼及 Supabase Auth 狀態。
+7. 新專案初期 Supabase custom SMTP 仍有每小時 30 封的預設速率限制；Brevo Free 每日最多 300 封，達到每日上限後僅有有限的 transactional retry queue，超過範圍不保證投遞。必須兩邊都設定合理節流。
+
+**關鍵成本風險：** Brevo 免費 SMTP 不等於整個郵件系統零成本。Brevo 要求使用者擁有並能管理寄件網域。若目前沒有可用的自有網域，購買網域可能產生費用；不得因為想啟用驗證信而擅自購買網域。GitHub Pages 的 `github.io` 網址不等同使用者擁有的寄件網域，不能直接當成已驗證的 Brevo 寄件網域。
+
+官方依據：
+- Brevo × Supabase SMTP 整合：https://developers.brevo.com/docs/supabase-smtp-integration
+- Brevo SMTP 設定及 SMTP key：https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP
+- Brevo 網域驗證及 DNS 要求：https://help.brevo.com/hc/en-us/articles/35337929909778-Set-up-your-domain-in-Brevo
+- Brevo Free 每日 300 封及超額處理：https://help.brevo.com/hc/en-us/articles/8292912279954-Add-or-remove-emails-from-your-plan
+- Supabase custom SMTP 與每小時 30 封初始限制：https://supabase.com/docs/guides/auth/auth-smtp
+
+### 更新後狀態
+- Brevo 與 Supabase 技術相容性：CONFIRMED（官方整合文件）。
+- Brevo Free 每日 300 封限制：CONFIRMED（官方說明）。
+- 寄件網域驗證為必要條件：CONFIRMED。
+- 使用者是否已有可管理 DNS 的自有網域：NOT VERIFIED。
+- 網域是否可零成本取得：NOT VERIFIED；不得假設可免費取得。
+- SMTP 帳號、網域驗證、實際投遞：NOT STARTED。
+- 零成本正式公開註冊：BLOCKED，直到確認已有可用寄件網域及免費寄信條件。
