@@ -172,6 +172,12 @@ function addSafetyActions(root){
   const a=new Set(JSON.parse(sessionStorage.getItem("aivault-demo-blocked")||"[]"));a.add(h);sessionStorage.setItem("aivault-demo-blocked",JSON.stringify([...a]));applyBlockedPosts();renderModeration();
  });
 }
+titles.moderation="安全與內容管理";
+const originalApplyFeedFilter=applyFeedFilter;
+applyFeedFilter=function(){originalApplyFeedFilter();applyBlockedPosts()};
+const originalPublish=publish;
+publish=function(){originalPublish();addSafetyActions(document.getElementById("feed"));applyBlockedPosts()};
+document.getElementById("publishQuick").onclick=publish;
 addSafetyActions(document);renderModeration();applyBlockedPosts();
 
 </script>
